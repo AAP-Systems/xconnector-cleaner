@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>xConnector → Sheets</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #faf9f5;
+    --card: #ffffff;
+    --border: #ebe8df;
+    --border-strong: #d6d2c6;
+    --text: #1c1b18;
+    --muted: #6b6862;
+    --muted-soft: #95918a;
+    --accent: #c2410c;
+    --accent-soft: #fff4ed;
+    --green: #15803d;
+    --green-soft: #ecfdf5;
+    --amber: #92400e;
+    --amber-soft: #fef3c7;
+    --red: #b91c1c;
+    --red-soft: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 28px 24px 80px;
+    min-height: 100vh;
+  }
+  .container { max-width: 1240px; margin: 0 auto; }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    padding-bottom: 18px;
+    border-bottom: 1px solid var(--border);
+  }
+  h1 {
+    font-size: 24px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    letter-spacing: -0.015em;
+  }
+  h1 .accent { color: var(--accent); font-weight: 500; }
+  .subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: 'Geist Mono', monospace;
+    letter-spacing: 0.02em;
+  }
+  .badge {
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    border: 1px solid var(--border-strong);
+    padding: 4px 10px;
+    border-radius: 4px;
+    background: var(--card);
+  }
+
+  .stage {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .panel-head {
+    padding: 11px 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fcfbf6;
+    gap: 8px;
+  }
+  .panel-title {
+    font-size: 10.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    font-weight: 600;
+    font-family: 'Geist Mono', monospace;
+  }
+  .panel-actions { display: flex; gap: 6px; align-items: center; }
+
+  textarea {
+    width: 100%;
+    min-height: 280px;
+    border: none;
+    padding: 14px 16px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 11.5px;
+    line-height: 1.55;
+    resize: vertical;
+    background: transparent;
+    color: var(--text);
+    outline: none;
+  }
+  textarea::placeholder { color: #b5b1a8; }
+  textarea:focus { background: #fefdfa; }
+
+  .btn {
+    background: var(--text);
+    color: white;
+    border: none;
+    padding: 7px 13px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    font-family: inherit;
+    transition: opacity 0.15s, transform 0.1s;
+    letter-spacing: 0.01em;
+  }
+  .btn:hover { opacity: 0.85; }
+  .btn:active { transform: scale(0.98); }
+  .btn-ghost {
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border-strong);
+  }
+  .btn-ghost:hover { background: #f3f1ec; opacity: 1; color: var(--text); }
+  .btn-accent { background: var(--accent); }
+  .btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 0;
+    padding: 0;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .stat {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    padding: 14px 18px;
+    border-right: 1px solid var(--border);
+  }
+  .stat:last-child { border-right: none; }
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted-soft);
+    font-family: 'Geist Mono', monospace;
+    font-weight: 500;
+  }
+  .stat-value {
+    font-size: 22px;
+    font-weight: 600;
+    font-family: 'Geist Mono', monospace;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .stat-value.warn { color: var(--amber); }
+  .stat-value.danger { color: var(--red); }
+  .stat-value.muted { color: var(--muted-soft); }
+
+  .table-wrap {
+    overflow-x: auto;
+    max-height: 460px;
+    overflow-y: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    font-family: 'Geist Mono', monospace;
+  }
+  th, td {
+    padding: 9px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: #fcfbf6;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--muted);
+    font-weight: 600;
+    border-bottom: 1px solid var(--border-strong);
+    z-index: 1;
+  }
+  tbody tr:hover td { background: #fcfbf6; }
+  td.id { font-weight: 600; color: var(--accent); }
+
+  .pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 10.5px;
+    font-weight: 500;
+    font-family: 'Geist Mono', monospace;
+    letter-spacing: 0.02em;
+  }
+  .pill-paid { background: var(--green-soft); color: var(--green); }
+  .pill-pending { background: var(--amber-soft); color: var(--amber); }
+  .pill-fulfilled { background: var(--green-soft); color: var(--green); }
+  .pill-dup { background: var(--red-soft); color: var(--red); font-weight: 600; }
+
+  .empty {
+    padding: 80px 20px;
+    text-align: center;
+    color: var(--muted-soft);
+    font-family: 'Geist Mono', monospace;
+    font-size: 13px;
+    background: var(--card);
+    border: 1px dashed var(--border-strong);
+    border-radius: 8px;
+  }
+  .empty .arrow { font-size: 28px; display: block; margin-bottom: 8px; opacity: 0.5; }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text);
+    color: white;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+    z-index: 100;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  .help {
+    margin-top: 24px;
+    padding: 16px 20px;
+    background: var(--accent-soft);
+    border: 1px solid #fed7aa;
+    border-radius: 8px;
+    font-size: 13px;
+    color: #7c2d12;
+    line-height: 1.6;
+  }
+  .help strong { color: #9a3412; font-weight: 600; }
+  .help ol { margin: 6px 0 0; padding-left: 20px; }
+  .help li { margin-bottom: 3px; }
+  .help kbd {
+    background: white;
+    border: 1px solid #fed7aa;
+    border-bottom-width: 2px;
+    border-radius: 3px;
+    padding: 1px 5px;
+    font-family: 'Geist Mono', monospace;
+    font-size: 11px;
+    color: #9a3412;
+  }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: 1fr; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .stat { border-right: none; border-bottom: 1px solid var(--border); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>xConnector <span class="accent">→</span> Sheets</h1>
+      <div class="subtitle">curăță datele zilnice și pregătește-le pentru lipit</div>
+    </div>
+    <div class="badge">AAP · ops</div>
+  </header>
+
+  <div class="stage">
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Input · lipește din xConnector</div>
+        <div class="panel-actions">
+          <button class="btn btn-ghost" id="sampleBtn">Exemplu</button>
+          <button class="btn btn-ghost" id="clearBtn">Goleşte</button>
+        </div>
+      </div>
+      <textarea id="input" placeholder="Lipește aici copy-paste-ul brut din xConnector (Ctrl+V / Cmd+V)..." spellcheck="false"></textarea>
+    </div>
+
+    <div class="panel">
+      <div class="panel-head">
+        <div class="panel-title">Output · tab-separated, gata de paste</div>
+        <div class="panel-actions">
+          <button class="btn btn-accent" id="copyBtn" disabled>Copiază pentru Sheets</button>
+        </div>
+      </div>
+      <textarea id="output" placeholder="Aici apare automat output-ul curat după ce lipești în stânga..." readonly spellcheck="false"></textarea>
+    </div>
+  </div>
+
+  <div class="stats" id="stats" style="display:none;">
+    <div class="stat">
+      <div class="stat-label">Comenzi</div>
+      <div class="stat-value" id="statOrders">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Plătite</div>
+      <div class="stat-value" id="statPaid">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Pending · COD</div>
+      <div class="stat-value" id="statPending">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Duplicate</div>
+      <div class="stat-value" id="statDup">0</div>
+    </div>
+    <div class="stat">
+      <div class="stat-label">Total valoare</div>
+      <div class="stat-value" id="statTotal">0 RON</div>
+    </div>
+  </div>
+
+  <div class="panel" id="previewPanel" style="display:none;">
+    <div class="panel-head">
+      <div class="panel-title">Preview</div>
+      <div class="panel-title" id="previewCount" style="text-transform:none; letter-spacing:0;"></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Order ID</th>
+            <th>Valoare</th>
+            <th>Status plată</th>
+            <th>Metoda livrare</th>
+            <th>Val. livrare</th>
+            <th>Status AWB</th>
+            <th>Data comandă</th>
+            <th>AWB Printat</th>
+            <th>Duplicat</th>
+          </tr>
+        </thead>
+        <tbody id="tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="empty" id="empty">
+    <span class="arrow">↑</span>
+    Lipește datele în panoul din stânga. Procesarea se face automat.
+  </div>
+
+  <div class="help">
+    <strong>Workflow zilnic:</strong>
+    <ol>
+      <li>În xConnector / Shopify: selectează tabelul de comenzi <kbd>Ctrl</kbd>+<kbd>A</kbd> și copiază <kbd>Ctrl</kbd>+<kbd>C</kbd>.</li>
+      <li>Lipește în panoul din stânga <kbd>Ctrl</kbd>+<kbd>V</kbd>. Apare automat preview-ul + statistici.</li>
+      <li>Click pe <em>Copiază pentru Sheets</em> și lipește în spreadsheet la primul rând gol (col. A).</li>
+    </ol>
+  </div>
+</div>
+
+<div class="toast" id="toast">Copiat în clipboard</div>
+
+<script>
+  const inputEl = document.getElementById('input');
+  const outputEl = document.getElementById('output');
+  const tbody = document.getElementById('tbody');
+  const stats = document.getElementById('stats');
+  const previewPanel = document.getElementById('previewPanel');
+  const empty = document.getElementById('empty');
+  const toast = document.getElementById('toast');
+  const copyBtn = document.getElementById('copyBtn');
+  const previewCount = document.getElementById('previewCount');
+
+  function parse(raw) {
+    if (!raw || !raw.trim()) return [];
+    const lines = raw.split(/\r?\n/);
+    const orders = [];
+    const seenIds = new Set();
+
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i].replace(/\r/g, '');
+      const trimmed = line.trim();
+      if (!/^#\d+/.test(trimmed)) continue;
+
+      // Detect format: tab-separated single-line vs multi-line block format
+      const tabParts = line.split('\t');
+      const isTabFormat = tabParts.length >= 8 &&
+                          tabParts.some(p => /Fulfilled|Unfulfilled/i.test(p));
+
+      let order;
+
+      if (isTabFormat) {
+        // ─── Format A: single-line tab-separated (admin export) ───
+        const parts = tabParts.map(p => p.trim());
+        order = {
+          id: parts[0],
+          total: parts[1] || '',
+          paymentStatus: parts[2] || '',
+          courier: parts[3] || '',
+          shipping: parts[4] || '',
+          fulfillment: parts[5] || '',
+          date: parts[7] || '',
+          awbPrinted: parts[9] || '',
+          duplicate: parts[10] || ''
+        };
+      } else {
+        // ─── Format B: multi-line block from xConnector view ───
+        const idMatch = trimmed.match(/^(#\d+)/);
+        const totalMatch = trimmed.match(/([\d.,]+\s*RON)/i);
+        const statusMatch = trimmed.match(/\b(Paid|Pending)\b/i);
+
+        let courier = '';
+        if (statusMatch) {
+          const idx = trimmed.indexOf(statusMatch[0]) + statusMatch[0].length;
+          courier = trimmed.substring(idx).trim();
+        }
+
+        order = {
+          id: idMatch[1],
+          total: totalMatch ? totalMatch[1] : '',
+          paymentStatus: statusMatch
+            ? statusMatch[1].charAt(0).toUpperCase() + statusMatch[1].slice(1).toLowerCase()
+            : '',
+          courier: courier,
+          shipping: '',
+          fulfillment: '',
+          date: '',
+          awbPrinted: '',
+          duplicate: ''
+        };
+
+        // Look ahead în următoarele rânduri (până la "Shipping address" sau următoarea comandă)
+        for (let j = i + 1; j < Math.min(i + 12, lines.length); j++) {
+          const next = lines[j].trim();
+          if (!next) continue;
+          if (/^Shipping address/i.test(next)) break;
+          if (/^#\d+/.test(next)) break;
+
+          // Cash on Delivery / shopify_payments → completează metoda livrare dacă lipsește
+          if (/Cash on Delivery|shopify_payments/i.test(next)) {
+            if (order.courier && !/cash|shopify/i.test(order.courier)) {
+              // Courier-ul are doar numele transportatorului — adaugă metoda de plată
+              // Nu adăugăm ca să păstrăm output curat
+            }
+            continue;
+          }
+
+          // Shipping + Fulfillment pe același rând: "22.00 RON      Fulfilled"
+          const shipFulMatch = next.match(/^([\d.,]+\s*RON)\s+(Fulfilled|Unfulfilled|Partial)/i);
+          if (shipFulMatch && !order.shipping) {
+            order.shipping = shipFulMatch[1];
+            order.fulfillment = shipFulMatch[2];
+            continue;
+          }
+
+          // Doar shipping price
+          if (!order.shipping && /^[\d.,]+\s*RON$/i.test(next)) {
+            order.shipping = next;
+            continue;
+          }
+
+          // Doar fulfillment status
+          if (!order.fulfillment && /^(Fulfilled|Unfulfilled|Partial)$/i.test(next)) {
+            order.fulfillment = next;
+            continue;
+          }
+
+          // Data comandă: "14 May 2026 20:20"
+          if (!order.date && /^\d{1,2}\s+[A-Za-z]+\s+\d{4}\s+\d{1,2}:\d{2}$/.test(next)) {
+            order.date = next;
+            continue;
+          }
+        }
+      }
+
+      if (!order.id) continue;
+
+      const isDupRow = seenIds.has(order.id);
+      seenIds.add(order.id);
+      order.autoDup = isDupRow;
+      orders.push(order);
+    }
+    return orders;
+  }
+
+  function buildOutput(orders) {
+    // Match exact column positions from target sheet (A-K with G and I empty)
+    return orders.map(o => [
+      o.id,
+      o.total,
+      o.paymentStatus,
+      o.courier,
+      o.shipping,
+      o.fulfillment,
+      '',
+      o.date,
+      '',
+      o.awbPrinted,
+      o.duplicate
+    ].join('\t')).join('\n');
+  }
+
+  function escape(s) {
+    return (s || '').replace(/[&<>"']/g, c => ({
+      '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    }[c]));
+  }
+
+  function pillFor(value, type) {
+    if (!value) return '';
+    if (type === 'payment') {
+      if (/paid/i.test(value)) return `<span class="pill pill-paid">${value}</span>`;
+      if (/pending/i.test(value)) return `<span class="pill pill-pending">${value}</span>`;
+    }
+    if (type === 'fulfillment') {
+      if (/fulfilled/i.test(value)) return `<span class="pill pill-fulfilled">${value}</span>`;
+    }
+    if (type === 'dup') {
+      return `<span class="pill pill-dup">${value}</span>`;
+    }
+    return value;
+  }
+
+  function render(orders) {
+    if (orders.length === 0) {
+      stats.style.display = 'none';
+      previewPanel.style.display = 'none';
+      empty.style.display = 'block';
+      outputEl.value = '';
+      copyBtn.disabled = true;
+      return;
+    }
+
+    empty.style.display = 'none';
+    stats.style.display = 'grid';
+    previewPanel.style.display = 'block';
+    copyBtn.disabled = false;
+
+    const paid = orders.filter(o => /paid/i.test(o.paymentStatus)).length;
+    const pending = orders.filter(o => /pending/i.test(o.paymentStatus)).length;
+    const dup = orders.filter(o => o.duplicate.includes('DUPLICAT') || o.autoDup).length;
+    const total = orders.reduce((sum, o) => {
+      const m = (o.total || '').match(/[\d,.]+/);
+      return sum + (m ? parseFloat(m[0].replace(/\./g, '').replace(',', '.')) || 0 : 0);
+    }, 0);
+
+    document.getElementById('statOrders').textContent = orders.length;
+    document.getElementById('statPaid').textContent = paid;
+    document.getElementById('statPending').textContent = pending;
+    document.getElementById('statDup').textContent = dup;
+    document.getElementById('statTotal').textContent = Math.round(total).toLocaleString('ro-RO') + ' RON';
+
+    const dupEl = document.getElementById('statDup');
+    dupEl.className = dup > 0 ? 'stat-value danger' : 'stat-value muted';
+
+    previewCount.textContent = `${orders.length} ${orders.length === 1 ? 'rând' : 'rânduri'}`;
+
+    tbody.innerHTML = orders.map(o => {
+      const dupBadge = o.duplicate
+        ? pillFor(escape(o.duplicate), 'dup')
+        : (o.autoDup ? '<span class="pill pill-dup">DUP</span>' : '');
+      return `
+        <tr>
+          <td class="id">${escape(o.id)}</td>
+          <td>${escape(o.total)}</td>
+          <td>${pillFor(escape(o.paymentStatus), 'payment')}</td>
+          <td>${escape(o.courier)}</td>
+          <td>${escape(o.shipping)}</td>
+          <td>${pillFor(escape(o.fulfillment), 'fulfillment')}</td>
+          <td>${escape(o.date)}</td>
+          <td>${escape(o.awbPrinted)}</td>
+          <td>${dupBadge}</td>
+        </tr>
+      `;
+    }).join('');
+
+    outputEl.value = buildOutput(orders);
+  }
+
+  function process() {
+    const orders = parse(inputEl.value);
+    render(orders);
+  }
+
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 1800);
+  }
+
+  inputEl.addEventListener('input', process);
+  inputEl.addEventListener('paste', () => setTimeout(process, 10));
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    inputEl.value = '';
+    process();
+    inputEl.focus();
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    if (!outputEl.value) return;
+    try {
+      await navigator.clipboard.writeText(outputEl.value);
+      const rows = outputEl.value.split('\n').length;
+      showToast(`Copiat ${rows} ${rows === 1 ? 'rând' : 'rânduri'} · paste în Sheets`);
+    } catch (e) {
+      outputEl.select();
+      document.execCommand('copy');
+      showToast('Copiat în clipboard');
+    }
+  });
+
+  document.getElementById('sampleBtn').addEventListener('click', () => {
+    inputEl.value = `Order\tTotal price\tPayment status\tCourier\tShipping price\tFulfillment\t\tDate\t\t\t
+#12021\t120.00 RON\tPending\tLivrare standardCash on Delivery (COD)\t22.00 RON\tFulfilled\t\t25 Mar 2026 05:30\t\tawb printat\t⚠️ DUPLICAT
+"Shipping addressLidia Dumbrovca"\t\t"Fullfiled on 25 Mar 2026"\t\t\t\t\t\t\t\t
+#12513\t113.00 RON\tPaid\tEasy boxshopify_payments\t15.00 RON\tFulfilled\t\t31 Mar 2026 07:40\t\tawb printat\t
+#12504\t120.00 RON\tPaid\tLivrare standardshopify_payments\t22.00 RON\tFulfilled\t\t31 Mar 2026 00:21\t\tawb printat\t
+#12498\t120.00 RON\tPending\tLivrare standardCash on Delivery (COD)\t22.00 RON\tFulfilled\t\t30 Mar 2026 22:43\t\tawb printat\t`;
+    process();
+  });
+
+  // Auto-focus pe input la load
+  inputEl.focus();
+</script>
+</body>
+</html>
